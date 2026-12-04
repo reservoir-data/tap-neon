@@ -9,7 +9,7 @@
             "type": "debugpy",
             "request": "launch",
             "cwd": "${workspaceFolder}",
-            "program": "tap_neon",
+            "program": "src/tap_neon",
             "justMyCode": false,
             "args": [
                 "--config",

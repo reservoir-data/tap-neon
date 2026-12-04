@@ -19,7 +19,7 @@ import pathlib
 import requests
 
 OPENAPI_URL = "https://dfv3qgd2ykmrx.cloudfront.net/api_spec/release/v2.json"
-PATH = "tap_neon/openapi/openapi.json"
+PATH = "src/tap_neon/openapi/openapi.json"
 
 
 def main() -> None:

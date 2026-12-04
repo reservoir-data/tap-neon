@@ -95,7 +95,7 @@ table_format = "long"
 
 [tool.typos.files]
 extend-exclude = [
-  "tap_neon/openapi/openapi.json",
+  "src/tap_neon/openapi/openapi.json",
 ]
 
 [tool.mypy]
@@ -140,7 +140,7 @@ env_list = [
 [tool.tox.env.dependencies]
 description = "check for unused, missing and transitive dependencies"
 dependency_groups = [ "dev" ]
-commands = [ [ "deptry", "." ] ]
+commands = [ [ "deptry", "src", "scripts" ] ]
 labels = [ "check" ]
 [tool.tox.env.test]
 base_python_file = [ ".python-version" ]
@@ -148,8 +148,8 @@ base_python_file = [ ".python-version" ]
 description = "type checks with mypy and ty"
 dependency_groups = [ "testing", "typing" ]
 commands = [
-  [ "mypy", { replace = "posargs", default = [ "tap_neon", "tests" ], extend = true } ],
-  [ "ty", "check", { replace = "posargs", default = [ "tap_neon", "tests" ], extend = true } ],
+  [ "mypy", { replace = "posargs", default = [ "src", "tests" ], extend = true } ],
+  [ "ty", "check", { replace = "posargs", default = [ "src", "tests" ], extend = true } ],
 ]
 labels = [ "check" ]
 [tool.tox.env_run_base]
