@@ -23,12 +23,6 @@ jobs:
       pull-requests: read
     with:
       pre-commit: true
-      runtime-paths: |
-        tap_neon/**
-        tests/**
-        pyproject.toml
-        uv.lock
-        .github/workflows/**
     secrets:
       test-env: |
         TAP_NEON_API_KEY=${{ secrets.TAP_NEON_API_KEY }}
