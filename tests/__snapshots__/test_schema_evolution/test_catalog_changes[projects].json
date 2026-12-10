@@ -126,6 +126,17 @@
         "properties",
         "settings",
         "properties",
+        "postgres_telemetry_enabled"
+      ],
+      "metadata": {
+        "inclusion": "available"
+      }
+    },
+    {
+      "breadcrumb": [
+        "properties",
+        "settings",
+        "properties",
         "quota"
       ],
       "metadata": {
@@ -931,6 +942,13 @@
             ],
             "type": [
               "object",
+              "null"
+            ]
+          },
+          "postgres_telemetry_enabled": {
+            "description": "Postgres telemetry preference for the project. Saving this preference in a project update restarts active computes, even when the value is unchanged.",
+            "type": [
+              "boolean",
               "null"
             ]
           },
