@@ -15,6 +15,10 @@ concurrency:
 
 env:
   FORCE_COLOR: "1"
+  # renovate: datasource=pypi depName=llm
+  LLM_VERSION: 0.37.2
+  # renovate: datasource=pypi depName=llm-github-copilot
+  LLM_GITHUB_COPILOT_VERSION: 0.3.1
   # renovate: datasource=pypi depName=uv
   UV_VERSION: 0.12.10
 
@@ -23,13 +27,6 @@ jobs:
     name: Update Catalog
     runs-on: ubuntu-24.04
     steps:
-    - uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
-      id: generate-token
-      with:
-        permission-contents: write
-        permission-pull-requests: write
-        client-id: ${{ vars.RESERVOIR_GITHUB_APP_ID }}
-        private-key: ${{ secrets.RESERVOIR_GITHUB_APP_PKEY }}
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
@@ -41,12 +38,49 @@ jobs:
     - id: check_snapshot_changes
       continue-on-error: true
       run: git diff --quiet tests/__snapshots__
+    - name: Install LLM with GitHub Copilot
+      if: steps.check_snapshot_changes.outcome == 'failure'
+      run: uv tool install --with llm-github-copilot=="${LLM_GITHUB_COPILOT_VERSION}" --with llm=="${LLM_VERSION}" llm
+    - name: Review catalog changes
+      if: steps.check_snapshot_changes.outcome == 'failure'
+      id: review-catalog-changes
+      env:
+        GH_COPILOT_TOKEN: ${{ secrets.GH_COPILOT_TOKEN }}
+        WORKSPACE_PATH: ${{ github.workspace }}
+      run: |
+        SYSTEM_PROMPT=$(cat "$WORKSPACE_PATH"/.github/prompts/update_catalog_prompt.txt)
+        GENERATED_CONTENT=$(git --no-pager diff -p --no-color HEAD tests/__snapshots__ | llm prompt -m github_copilot/gpt-4o-mini -s "$SYSTEM_PROMPT")
+
+        PR_TITLE=$(echo "$GENERATED_CONTENT" | head -n 1)
+        PR_BODY=$(echo "$GENERATED_CONTENT" | tail -n +3)
+
+        {
+            echo 'title<<EOF'
+            echo "$PR_TITLE"
+            echo 'EOF'
+            echo 'body<<EOF'
+            echo "$PR_BODY"
+            echo 'EOF'
+            echo 'commit_message<<EOF'
+            echo "$PR_TITLE"
+            echo 'EOF'
+        } >> "$GITHUB_OUTPUT"
+
+    - uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+      if: steps.check_snapshot_changes.outcome == 'failure'
+      id: generate-token
+      with:
+        permission-contents: write
+        permission-pull-requests: write
+        client-id: ${{ vars.RESERVOIR_GITHUB_APP_ID }}
+        private-key: ${{ secrets.RESERVOIR_GITHUB_APP_PKEY }}
     - uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
       # zizmor: ignore[superfluous-actions]
       if: steps.check_snapshot_changes.outcome == 'failure'
       with:
-        title: 'fix: Update catalog'
-        commit-message: 'fix: Update catalog'
+        title: ${{ steps.review-catalog-changes.outputs.title }}
+        commit-message: ${{ steps.review-catalog-changes.outputs.commit_message }}
+        body: ${{ steps.review-catalog-changes.outputs.body }}
         token: ${{ steps.generate-token.outputs.token }}
         signoff: true
         branch: fix/update-catalog
